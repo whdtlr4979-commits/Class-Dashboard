@@ -112,7 +112,8 @@ button { font: inherit; cursor: pointer; }
   background: var(--tv-line);
   color: var(--tv-text);
 }
-.card-left { font-size: 1.7vw; font-weight: 800; }
+.card-left { font-size: 1.7vw; font-weight: 800; line-height: 1.25; }
+.card:not(.is-current) > .card-left { white-space: normal; overflow: visible; word-break: keep-all; }
 
 .card.is-done { opacity: 0.45; }
 .card.is-done .card-state { background: none; color: var(--tv-muted); padding-left: 0; }
@@ -123,9 +124,10 @@ button { font: inherit; cursor: pointer; }
 
 .card.is-current {
   flex-grow: 1.6;
-  background: var(--rose-500);
-  border-color: var(--rose-500);
-  box-shadow: 0 0.6vw 2vw rgba(214, 51, 108, 0.35);
+  color: #ffffff;
+  background: var(--rose-600);
+  border-color: var(--rose-600);
+  box-shadow: 0 0.6vw 2vw rgba(194, 37, 92, 0.35);
 }
 .card.is-current .card-time,
 .card.is-current .card-no { color: var(--rose-50); }
@@ -253,7 +255,7 @@ button { font: inherit; cursor: pointer; }
 .timer-sound input { width: 1.6vw; height: 1.6vw; accent-color: var(--rose-500); }
 
 /* ── 호출 띠: 소리 없음, 처음 3초만 깜빡임 ── */
-.calls { display: grid; gap: 0.5vw; max-height: 30vh; overflow: hidden; }
+.calls { display: grid; gap: 0.5vw; }
 .calls:empty { display: none; }
 .call {
   display: flex;

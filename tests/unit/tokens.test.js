@@ -56,3 +56,14 @@ test('contrast is readable (Review Focus 4)', () => {
   assert.ok(contrast(token('ui-text'), token('ui-bg')) >= 7);
   assert.ok(contrast(token('ui-muted'), token('ui-card')) >= 4.5);
 });
+
+test('current card text colors meet 4.5:1 on its actual background (Review Focus 4)', () => {
+  const tv = readFileSync('css/tv.css', 'utf8');
+  const block = tv.match(/\.card\.is-current \{([^}]*)\}/)[1];
+  const bg = token(block.match(/background:\s*var\(--([\w-]+)\)/)[1]);
+  const textVar = (block.match(/[^-]color:\s*(#[0-9a-f]{6}|var\(--[\w-]+\))/) ?? [])[1];
+  const text = !textVar ? token('tv-text') : textVar.startsWith('#') ? textVar : token(textVar.slice(6, -1));
+  assert.ok(contrast(text, bg) >= 4.5, `subject ${text} on ${bg}`);
+  const meta = tv.match(/\.card\.is-current \.card-no \{ color:\s*var\(--([\w-]+)\)/);
+  if (meta) assert.ok(contrast(token(meta[1]), bg) >= 4.5, `time/no on ${bg}`);
+});

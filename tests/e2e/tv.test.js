@@ -63,6 +63,41 @@ test('board shows phase label in break', async () => {
   await page.context().close();
 });
 
+test('newest of five calls stays fully visible', async () => {
+  for (let i = 1; i <= 5; i++) await seedCall(`m${i}`, { target: `${i}번`, createdAt: Timestamp.fromMillis(Date.now() - (10 - i) * 1000) });
+  const page = await newPage(browser, { fixedTime: WED_1050 });
+  await page.goto(tv());
+  await page.waitForFunction(() => document.querySelectorAll('#calls .call').length === 5);
+  const box = await page.locator('#calls .call >> nth=4').locator('.confirm').boundingBox();
+  const clip = await page.evaluate(() => { const c = document.querySelector('#calls'); return c.scrollHeight - c.clientHeight; });
+  assert.ok(box && box.y + box.height <= 1080, JSON.stringify(box));
+  assert.equal(clip, 0);
+  await page.context().close();
+});
+
+test('break countdown is not clipped on an 8-period day', async () => {
+  const eight = [...PERIODS, { no: 7, start: '15:30', end: '16:20' }, { no: 8, start: '16:30', end: '17:20' }];
+  const row = [...ROW, '창체', '자습'];
+  await seed(async (db) => {
+    await setDoc(doc(db, 'settings/school'), { periods: eight });
+    await setDoc(doc(db, 'classes/3'), { name: '3반', order: 3, timetable: { wed: row } });
+  });
+  const page = await newPage(browser, { fixedTime: new Date(2026, 11, 9, 12, 40) });
+  await page.route('**/*.woff2', (r) => r.abort()); // 글꼴을 못 받은 경우(대체 글꼴이 더 넓다)
+  await page.goto(tv());
+  await page.waitForFunction(() => document.querySelector('#board .is-next .card-left')?.textContent === '50분 후 시작');
+  const over = await page.evaluate(() => {
+    const el = document.querySelector('#board .is-next .card-left');
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = range.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return Math.max(text.right - box.right, text.bottom - el.closest('.card').getBoundingClientRect().bottom);
+  });
+  assert.ok(over <= 0.5, `overflow ${over}px`);
+  await page.context().close();
+});
+
 test('remembers class and shows picker for unknown class', async () => {
   const page = await newPage(browser, { fixedTime: WED_1050 });
   await page.goto(tv());
