@@ -1,0 +1,39 @@
+/* 두 화면이 함께 쓰는 디자인 토큰: 색·글꼴·모서리 */
+@font-face {
+  font-family: "Pretendard Variable";
+  src: url("../fonts/PretendardVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* 대표색: 베리 로즈 */
+  --rose-50: #fff0f6;
+  --rose-100: #ffdeeb;
+  --rose-400: #f06595; /* 어두운 바탕용 */
+  --rose-500: #d6336c;
+  --rose-600: #c2255c;
+  --rose-700: #a61e4d;
+  --amber-400: #fcc419; /* 호출 띠 */
+
+  /* TV: 어두운 전광판 */
+  --tv-bg: #16121d;
+  --tv-card: #251f2e;
+  --tv-line: #3a3245;
+  --tv-text: #fbf7fc;
+  --tv-muted: #a99fb6;
+
+  /* 교사 화면: 밝은 바탕 */
+  --ui-bg: #faf6f9;
+  --ui-card: #ffffff;
+  --ui-text: #1f1726;
+  --ui-muted: #6e6478;
+  --ui-line: #e9dfe7;
+  --ui-danger: #c92a2a;
+
+  --font: "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
