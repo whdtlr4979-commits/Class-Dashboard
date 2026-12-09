@@ -1,0 +1,15 @@
+{
+  "name": "class-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "TZ=Asia/Seoul node --test \"tests/unit/**/*.test.js\"",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-class-dashboard \"node --test tests/rules/firestore.rules.test.js\"",
+    "test:e2e": "firebase emulators:exec --only firestore,auth --project demo-class-dashboard \"TZ=Asia/Seoul node --test --test-concurrency=1 \\\"tests/e2e/**/*.test.js\\\"\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "13.4.0",
+    "firebase-tools": "^15.38.1"
+  }
+}
