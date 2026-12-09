@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>학급 대시보드 · 교사</title>
+  <link rel="stylesheet" href="css/teacher.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js",
+        "firebase/auth": "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/teacher/main.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <h1>학급 대시보드 · 교사</h1>
+    <div class="account">
+      <span id="who"></span>
+      <button type="button" id="logout" hidden>로그아웃</button>
+    </div>
+  </header>
+  <main class="page">
+    <section id="signed-out" class="card center" hidden>
+      <p>학교에서 쓰는 구글 계정으로 로그인해 주세요.</p>
+      <button type="button" id="login" class="primary">Google 계정으로 로그인</button>
+    </section>
+    <section id="unregistered" class="card center notice-warn" hidden></section>
+    <p id="page-error" class="error" hidden></p>
+    <nav id="tabs" class="tabs" hidden></nav>
+    <section id="tab-body"></section>
+  </main>
+</body>
+</html>
