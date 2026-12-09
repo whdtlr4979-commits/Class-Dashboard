@@ -5,9 +5,13 @@ import { auth, db, isConfigured } from '../firebase.js';
 import { normalizeEmail } from '../lib/teachers.js';
 import { escapeHtml } from '../lib/escape.js';
 import * as callsTab from './calls-tab.js';
+import * as homeroomTab from './homeroom-tab.js';
+import * as adminTab from './admin-tab.js';
 
 const TABS = [
   { id: 'calls', label: '호출', mod: callsTab, visible: () => true },
+  { id: 'homeroom', label: '우리 반', mod: homeroomTab, visible: (me) => !!me.homeroom },
+  { id: 'admin', label: '관리', mod: adminTab, visible: (me) => me.role === 'admin' },
 ];
 
 const $ = (sel) => document.querySelector(sel);
