@@ -1,0 +1,232 @@
+/* 교실 TV 화면: 16:9, 교실 뒤에서도 읽히는 큰 글씨. 크기는 화면 너비(vw)에 맞춰 바뀐다. */
+:root {
+  --bg: #0f172a;
+  --panel: #1e293b;
+  --line: #334155;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --current: #0ea5e9;
+  --call: #facc15;
+  --call-text: #1c1917;
+  --danger: #f87171;
+  --gap: 1.2vw;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  overflow: hidden;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: var(--gap);
+  padding: var(--gap);
+}
+
+button { font: inherit; cursor: pointer; }
+
+/* 상단: 날짜·시계, 반 이름, 타이머 */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  font-size: 2.2vw;
+}
+.when { display: flex; gap: 1.2vw; align-items: baseline; }
+#clock { font-size: 3vw; font-weight: 700; font-variant-numeric: tabular-nums; }
+.class-name { font-weight: 700; color: var(--accent); }
+
+/* 가운데: 지금 상태 + 공지 */
+.board {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: var(--gap);
+  min-height: 0;
+}
+.status, .notices-box {
+  background: var(--panel);
+  border-radius: 1vw;
+  padding: 2vw;
+  min-height: 0;
+}
+.status { display: flex; flex-direction: column; justify-content: center; gap: 1.2vw; }
+.status-main { font-size: 4.6vw; line-height: 1.2; }
+.status-main strong { font-weight: 800; }
+.status-left { font-size: 3.6vw; color: var(--accent); font-weight: 700; }
+.status-next { font-size: 2.4vw; color: var(--muted); }
+
+.notices-box h2 { margin: 0 0 1vw; font-size: 2.2vw; }
+.notices { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9vw; font-size: 2.1vw; }
+.notices li {
+  display: flex;
+  gap: 0.8vw;
+  align-items: center;
+  min-width: 0;
+}
+.notices .text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.notices .empty { color: var(--muted); }
+.badge {
+  flex: none;
+  font-size: 1.3vw;
+  font-weight: 700;
+  padding: 0.2vw 0.6vw;
+  border-radius: 0.4vw;
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* 오늘 시간표 한 줄 */
+.timetable {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.6vw;
+  font-size: 2.1vw;
+}
+.timetable .slot {
+  flex: 1;
+  min-width: 0;
+  background: var(--panel);
+  border-radius: 0.8vw;
+  padding: 0.8vw 1vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.timetable .no { color: var(--muted); margin-right: 0.6vw; }
+.timetable .is-current { background: var(--current); font-weight: 800; }
+.timetable .is-current .no { color: var(--text); }
+
+/* 호출 띠: 소리 없음, 처음 3초만 깜빡임 */
+.calls { display: grid; gap: 0.5vw; }
+.calls:empty { display: none; }
+.call {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  background: var(--call);
+  color: var(--call-text);
+  border-radius: 0.8vw;
+  padding: 0.8vw 1.2vw;
+  font-size: 2.3vw;
+}
+.call-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.call .confirm {
+  flex: none;
+  font-size: 1.8vw;
+  font-weight: 700;
+  padding: 0.4vw 1.6vw;
+  border: 0;
+  border-radius: 0.6vw;
+  background: var(--call-text);
+  color: var(--call);
+}
+.call.is-new { animation: call-blink 1s ease-in-out 3; }
+@keyframes call-blink {
+  50% { filter: brightness(1.35); box-shadow: 0 0 2vw var(--call); }
+}
+
+/* 타이머 */
+.timer-mini {
+  font-size: 2vw;
+  padding: 0.3vw 1vw;
+  border: 1px solid var(--line);
+  border-radius: 0.8vw;
+  background: var(--panel);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.timer.is-running .timer-mini { border-color: var(--accent); color: var(--accent); }
+.timer.is-done .timer-mini,
+.timer.is-done .timer-display { color: var(--danger); animation: timer-done 1s steps(2) infinite; }
+@keyframes timer-done { 50% { opacity: 0.3; } }
+.timer-panel { display: none; }
+.timer.is-open .timer-panel {
+  position: fixed;
+  inset: 6vh 8vw;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vw;
+  background: var(--bg);
+  box-shadow: 0 0 0 100vmax rgba(2, 6, 23, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 1.5vw;
+}
+.timer-display { font-size: 16vw; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.timer-row { display: flex; gap: 1vw; align-items: center; font-size: 1.8vw; }
+.timer-row button {
+  padding: 0.6vw 1.6vw;
+  border: 1px solid var(--line);
+  border-radius: 0.7vw;
+  background: var(--panel);
+  color: var(--text);
+}
+.timer-row .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
+.timer-custom { display: flex; gap: 0.5vw; }
+.timer-custom input { width: 6vw; font: inherit; padding: 0.4vw; border-radius: 0.5vw; border: 1px solid var(--line); }
+.timer-sound { display: flex; gap: 0.5vw; align-items: center; }
+.timer-sound input { width: 1.6vw; height: 1.6vw; }
+
+/* 보조 */
+.conn {
+  position: fixed;
+  left: var(--gap);
+  bottom: var(--gap);
+  font-size: 1.1vw;
+  background: var(--danger);
+  color: var(--bg);
+  padding: 0.3vw 0.8vw;
+  border-radius: 0.4vw;
+}
+.change-class {
+  position: fixed;
+  right: 0.4vw;
+  bottom: 0.2vw;
+  border: 0;
+  background: none;
+  color: var(--line);
+  font-size: 1.2vw;
+  opacity: 0.5;
+}
+.class-picker, .message {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vw;
+  font-size: 2vw;
+  padding: 4vw;
+  text-align: center;
+}
+.class-picker[hidden], .message[hidden], .conn[hidden] { display: none; }
+.picker-buttons { display: flex; flex-wrap: wrap; gap: 1vw; justify-content: center; }
+.picker-buttons button {
+  font-size: 2.4vw;
+  padding: 1vw 2.4vw;
+  border-radius: 1vw;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
