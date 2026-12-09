@@ -53,7 +53,7 @@ test('homeroom edits timetable; TV reflects it', async () => {
   await page.fill(cell, '수학');
   await page.click('#tt-save');
   await page.waitForSelector('#tt-saved:not([hidden])');
-  await tv.waitForFunction(() => document.querySelector('#status')?.textContent.includes('3교시 수학'), null, { timeout: 3000 });
+  await tv.waitForFunction(() => document.querySelector('#board .is-current')?.textContent.includes('수학'), null, { timeout: 3000 });
   await tv.context().close();
   await page.context().close();
 });

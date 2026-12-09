@@ -37,17 +37,29 @@ function seedCall(id, over = {}) {
   }));
 }
 
-test('shows status, timetable and notices for class 3', async () => {
+test('shows board and notices for class 3', async () => {
   const page = await newPage(browser, { fixedTime: WED_1050 });
   await page.goto(tv());
-  await page.waitForFunction(() => document.querySelector('#status')?.textContent.includes('3교시 선택A'));
-  const status = await page.textContent('#status');
-  assert.ok(status.includes('끝나기까지 40분'), status);
-  assert.equal((await page.textContent('#timetable .is-current')).trim(), '3선택A');
+  await page.waitForFunction(() => document.querySelector('#board .is-current')?.textContent.includes('3교시'));
+  const current = await page.textContent('#board .is-current');
+  for (const t of ['3교시', '선택A', '40분 남음']) assert.ok(current.includes(t), current);
+  assert.equal(await page.locator('#board .is-done').count(), 2);
+  assert.ok((await page.textContent('#board .is-next')).includes('국어'));
+  assert.equal(await page.locator('#phase').count(), 1);
+  assert.equal(await page.locator('#phase').isHidden(), true);
   await page.waitForFunction(() => document.querySelector('#notices')?.textContent.includes('내일 체육복 지참'));
   assert.ok(!(await page.textContent('#notices')).includes('4반 전용'));
   assert.equal(await page.textContent('#clock'), '10:50');
   assert.equal(await page.textContent('#date'), '12월 9일 (수)');
+  await page.context().close();
+});
+
+test('board shows phase label in break', async () => {
+  const page = await newPage(browser, { fixedTime: new Date(2026, 11, 9, 9, 35) });
+  await page.goto(tv());
+  await page.waitForFunction(() => document.querySelector('#phase')?.textContent === '쉬는 시간');
+  assert.equal(await page.locator('#phase').isVisible(), true);
+  assert.ok((await page.textContent('#board .is-next')).includes('5분 후 시작'));
   await page.context().close();
 });
 

@@ -23,7 +23,7 @@ export function mountTimer(root) {
   model.setDuration(300);
 
   root.innerHTML = `
-    <button type="button" class="timer-mini" id="timer-mini">⏱ <span id="timer-mini-display"></span></button>
+    <button type="button" class="timer-mini" id="timer-mini" aria-label="타이머 열기"><span id="timer-mini-display"></span><span class="timer-icon">눌러서 설정</span></button>
     <div class="timer-panel">
       <div id="timer-display" class="timer-display"></div>
       <div class="timer-row">

@@ -19,18 +19,23 @@
 </head>
 <body>
   <header class="top">
-    <div class="when"><span id="date"></span><span id="clock"></span></div>
     <div id="class-name" class="class-name"></div>
-    <div id="timer" class="timer"></div>
+    <div class="when"><span id="date"></span><span id="clock"></span></div>
   </header>
-  <main class="board">
-    <section id="status" class="status"></section>
-    <section class="notices-box">
-      <h2>📢 공지</h2>
+  <section class="board-wrap" aria-label="오늘 시간표">
+    <div id="phase" class="phase" hidden></div>
+    <ul id="board" class="board"></ul>
+  </section>
+  <main class="lower">
+    <section class="panel notices-box">
+      <h2>공지</h2>
       <ul id="notices" class="notices"></ul>
     </section>
+    <section class="panel timer-box">
+      <h2>타이머</h2>
+      <div id="timer" class="timer"></div>
+    </section>
   </main>
-  <ul id="timetable" class="timetable"></ul>
   <footer id="calls" class="calls" aria-live="polite"></footer>
   <div id="conn" class="conn" hidden>연결 끊김 · 다시 연결 중</div>
   <button id="change-class" class="change-class" title="반 바꾸기" aria-label="반 바꾸기">⚙</button>

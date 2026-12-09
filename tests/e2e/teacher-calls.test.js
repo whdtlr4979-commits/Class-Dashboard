@@ -120,7 +120,8 @@ test('old calls are deleted on mount', async () => {
 test('opening the calls tab wipes any overdue active call, even from another sender', async () => {
   await seed((db) => setDoc(doc(db, 'calls/stale'), {
     classId: '3', target: '9번', message: '교무실로', senderUid: 'someone-else', senderName: '다른교사',
-    createdAt: Timestamp.fromMillis(Date.now() - 2 * 3600e3), expiresAt: Timestamp.fromMillis(Date.now() - 3600e3),
+    // 생성 시각을 지금으로 둬서 자정 직후에도 '어제 호출 삭제'에 걸리지 않게 한다.
+    createdAt: Timestamp.now(), expiresAt: Timestamp.fromMillis(Date.now() - 1000),
     status: 'active', endedAt: null,
   }));
   const page = await teacherPage('t5@s.kr');

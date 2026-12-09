@@ -3,11 +3,11 @@ import {
   doc, collection, query, where, orderBy, onSnapshot, getDoc, getDocs, updateDoc, serverTimestamp,
 } from 'firebase/firestore';
 import { db, isConfigured } from '../firebase.js';
-import { getDayStatus, todaySchedule, dayKey, dateKey } from '../lib/time.js';
+import { boardSlots, dayKey, dateKey } from '../lib/time.js';
 import { callFromDoc, visibleCalls, isOverdue, endFields } from '../lib/calls.js';
 import { noticeFromDoc, visibleNotices, pageNotices } from '../lib/notices.js';
 import { escapeHtml } from '../lib/escape.js';
-import { renderDate, renderClock, renderStatus, renderTimetableRow, renderNotices, renderCalls } from './render.js';
+import { renderDate, renderClock, renderBoard, renderPhase, renderNotices, renderCalls } from './render.js';
 import { mountTimer } from './timer-view.js';
 
 const CLASS_KEY = 'dashboard.classId';
@@ -118,10 +118,11 @@ function tick(startDay) {
   $('#date').textContent = renderDate(now);
   $('#clock').textContent = renderClock(now);
   const row = state.timetable[dayKey(now)];
-  const status = getDayStatus(now, state.periods, row);
-  $('#status').innerHTML = renderStatus(status);
-  const currentNo = status.kind === 'class' ? status.current.no : null;
-  $('#timetable').innerHTML = renderTimetableRow(todaySchedule(state.periods, row), currentNo);
+  const board = boardSlots(now, state.periods, row);
+  $('#board').innerHTML = renderBoard(board);
+  const phase = renderPhase(board.phase);
+  $('#phase').textContent = phase;
+  $('#phase').hidden = !phase;
   drawCalls(now);
   expireOverdue(now);
   $('#conn').hidden = !(state.offline || !navigator.onLine);
