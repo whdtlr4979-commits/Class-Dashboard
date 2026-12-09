@@ -56,6 +56,7 @@ export function mountTimer(root) {
     $('#timer-display').textContent = text;
     $('#timer-mini-display').textContent = text;
     root.classList.toggle('is-done', state === 'done');
+    root.classList.toggle('is-blinking', model.isBlinking(now));
     root.classList.toggle('is-running', state === 'running');
   }
 

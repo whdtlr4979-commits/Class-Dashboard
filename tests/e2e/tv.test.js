@@ -100,3 +100,27 @@ test('timer opens and counts', async () => {
   assert.ok(['01:00', '00:59'].includes(shown), shown);
   await page.context().close();
 });
+
+test('TV recovers when backend is unreachable at load (no false "no classes")', async () => {
+  const page = await newPage(browser, { fixedTime: WED_1050 });
+  await page.route('http://127.0.0.1:8080/**', (route) => route.abort());
+  await page.goto(tv());
+  await page.waitForSelector('#message:not([hidden])', { timeout: 20000 });
+  assert.ok((await page.textContent('#message')).includes('연결'));
+  assert.ok(!(await page.textContent('body')).includes('등록된 반이 없어요'));
+  await page.unroute('http://127.0.0.1:8080/**');
+  await page.waitForFunction(() => document.querySelector('#class-name')?.textContent === '3반', null, { timeout: 30000 });
+  await page.context().close();
+});
+
+test('class picker opened from ⚙ can be closed without changing class', async () => {
+  const page = await newPage(browser, { fixedTime: WED_1050 });
+  await page.goto(tv());
+  await page.waitForFunction(() => document.querySelector('#class-name')?.textContent === '3반');
+  await page.click('#change-class');
+  await page.waitForSelector('#class-picker:not([hidden]) button.close');
+  await page.click('#class-picker button.close');
+  await page.waitForSelector('#class-picker', { state: 'hidden' });
+  assert.equal(await page.textContent('#class-name'), '3반');
+  await page.context().close();
+});

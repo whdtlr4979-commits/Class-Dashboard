@@ -1,6 +1,7 @@
 // 타이머 모델. 시간은 호출하는 쪽이 밀리초로 넘겨준다.
 
 export const TIMER_PRESETS = [60, 180, 300, 600];
+export const DONE_BLINK_MS = 10000;
 
 export function formatMMSS(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -12,6 +13,7 @@ export class TimerModel {
   #state = 'idle';
   #leftMs = 0; // paused/idle 상태에서 남은 시간
   #endsAt = 0; // running 상태에서 끝나는 시각
+  #doneAt = 0;
 
   get state() { return this.#state; }
   get duration() { return this.#duration; }
@@ -41,9 +43,15 @@ export class TimerModel {
   update(nowMs) {
     if (this.#state === 'running' && nowMs >= this.#endsAt) {
       this.#leftMs = 0;
+      this.#doneAt = this.#endsAt;
       this.#state = 'done';
     }
     return this.#state;
+  }
+
+  // 끝난 뒤 10초 동안만 깜빡이고, 그 뒤에는 빨간색으로 멈춰 있는다(수업 방해 방지).
+  isBlinking(nowMs) {
+    return this.#state === 'done' && nowMs - this.#doneAt < DONE_BLINK_MS;
   }
 
   remaining(nowMs) {

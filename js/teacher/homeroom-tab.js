@@ -77,7 +77,7 @@ function mountTimetable(el, me) {
   el.innerHTML = '<h2>우리 반 시간표</h2><div id="tt-grid">불러오는 중…</div>'
     + '<div class="actions"><span id="tt-saved" class="ok" hidden>저장했어요</span>'
     + '<p id="tt-error" class="error" hidden></p>'
-    + '<button type="button" id="tt-save" class="primary">시간표 저장</button></div>'
+    + '<button type="button" id="tt-save" class="primary" disabled>시간표 저장</button></div>'
     + '<p class="hint">칸에는 과목명이나 "선택A"처럼 원하는 글자를 적어요. 수업이 없는 칸은 비워 두세요.</p>';
   const $ = (sel) => el.querySelector(sel);
   let periods = [];
@@ -94,6 +94,7 @@ function mountTimetable(el, me) {
       `<td><input data-day="${d}" data-index="${i}" maxlength="20" value="${e(tt[d]?.[i] ?? '')}"></td>`
     )).join('')}</tr>`).join('');
     $('#tt-grid').innerHTML = `<table>${head}${rows}</table>`;
+    $('#tt-save').disabled = false; // 표가 그려진 뒤에만 저장할 수 있다(빈 시간표로 덮어쓰기 방지).
     $('#tt-grid').addEventListener('input', () => { $('#tt-saved').hidden = true; });
   }).catch(() => { $('#tt-grid').textContent = '시간표를 불러오지 못했어요. 새로 고침해 주세요.'; });
 

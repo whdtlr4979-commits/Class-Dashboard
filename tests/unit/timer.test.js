@@ -43,3 +43,15 @@ test('start on done or zero duration does nothing', () => {
 test('presets', () => {
   assert.deepEqual(TIMER_PRESETS, [60, 180, 300, 600]);
 });
+
+test('done timer blinks for 10 seconds, then stays steady', () => {
+  const t = new TimerModel();
+  t.setDuration(60);
+  t.start(0);
+  t.update(61_000);
+  assert.equal(t.state, 'done');
+  assert.equal(t.isBlinking(65_000), true);
+  assert.equal(t.isBlinking(70_500), false);
+  t.reset();
+  assert.equal(t.isBlinking(0), false);
+});

@@ -13,6 +13,7 @@ import { mountTimer } from './timer-view.js';
 const CLASS_KEY = 'dashboard.classId';
 const NOTICE_PAGE_MS = 8000;
 const EXPIRE_RETRY_MS = 30000;
+const OFFLINE_RETRY_MS = 10000;
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -27,6 +28,7 @@ const state = {
   seenCallIds: new Set(),
   expireTried: new Map(),
   offline: false,
+  started: false,
 };
 
 function showMessage(text) {
@@ -35,11 +37,31 @@ function showMessage(text) {
   el.hidden = false;
 }
 
-async function showPicker() {
+// 켜질 때 인터넷이 아직 연결되지 않았으면 "반이 없어요"처럼 잘못 보이지 않게,
+// 연결을 기다린다는 안내를 띄우고 잠시 뒤 다시 불러온다.
+function retryLater() {
+  $('#class-picker').hidden = true;
+  showMessage('인터넷 연결을 기다리는 중이에요. 잠시 뒤 다시 시도해요.');
+  setTimeout(() => location.reload(), OFFLINE_RETRY_MS);
+}
+
+async function showPicker({ closable = false } = {}) {
   const picker = $('#class-picker');
   picker.hidden = false;
-  picker.innerHTML = '<h2>이 교실은 몇 반인가요?</h2><div class="picker-buttons">불러오는 중…</div>';
-  const snap = await getDocs(query(collection(db, 'classes'), orderBy('order')));
+  picker.innerHTML = '<h2>이 교실은 몇 반인가요?</h2><div class="picker-buttons">불러오는 중…</div>'
+    + (closable ? '<button type="button" class="close">닫기</button>' : '');
+  picker.querySelector('button.close')?.addEventListener('click', () => { picker.hidden = true; });
+  let snap;
+  try {
+    snap = await getDocs(query(collection(db, 'classes'), orderBy('order')));
+  } catch {
+    retryLater();
+    return;
+  }
+  if (snap.empty && snap.metadata.fromCache) {
+    retryLater();
+    return;
+  }
   const buttons = snap.docs
     .map((d) => `<button type="button" data-class-id="${escapeHtml(d.id)}">${escapeHtml(d.data().name)}</button>`)
     .join('');
@@ -106,7 +128,7 @@ function tick(startDay) {
 }
 
 async function start() {
-  $('#change-class').addEventListener('click', showPicker);
+  $('#change-class').addEventListener('click', () => showPicker({ closable: state.started }));
   mountTimer($('#timer'));
 
   if (!isConfigured) {
@@ -115,12 +137,21 @@ async function start() {
   }
 
   state.classId = resolveClassId();
-  const classSnap = state.classId ? await getDoc(doc(db, 'classes', state.classId)).catch(() => null) : null;
+  let classSnap = null;
+  if (state.classId) {
+    try {
+      classSnap = await getDoc(doc(db, 'classes', state.classId));
+    } catch {
+      retryLater();
+      return;
+    }
+  }
   if (!classSnap?.exists()) {
     await showPicker();
     return;
   }
 
+  state.started = true;
   onSnapshot(doc(db, 'settings', 'school'), (snap) => {
     state.periods = snap.data()?.periods ?? [];
   });

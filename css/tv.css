@@ -153,7 +153,9 @@ button { font: inherit; cursor: pointer; }
 }
 .timer.is-running .timer-mini { border-color: var(--accent); color: var(--accent); }
 .timer.is-done .timer-mini,
-.timer.is-done .timer-display { color: var(--danger); animation: timer-done 1s steps(2) infinite; }
+.timer.is-done .timer-display { color: var(--danger); }
+.timer.is-blinking .timer-mini,
+.timer.is-blinking .timer-display { animation: timer-done 1s steps(2) infinite; }
 @keyframes timer-done { 50% { opacity: 0.3; } }
 .timer-panel { display: none; }
 .timer.is-open .timer-panel {
@@ -222,6 +224,14 @@ button { font: inherit; cursor: pointer; }
 }
 .class-picker[hidden], .message[hidden], .conn[hidden] { display: none; }
 .picker-buttons { display: flex; flex-wrap: wrap; gap: 1vw; justify-content: center; }
+.class-picker .close {
+  font-size: 1.6vw;
+  padding: 0.6vw 2vw;
+  border-radius: 0.8vw;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+}
 .picker-buttons button {
   font-size: 2.4vw;
   padding: 1vw 2.4vw;

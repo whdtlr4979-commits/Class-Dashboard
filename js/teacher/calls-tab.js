@@ -16,9 +16,18 @@ function statusLabel(call, now) {
   return { confirmed: '확인됨', cancelled: '취소됨', expired: '자동 종료' }[call.status] ?? call.status;
 }
 
-// 지난 날짜의 호출 문서를 지운다. 규칙상 끝난 호출이나 종료 시각이 지난 호출만 지울 수 있다.
-async function deleteOldCalls() {
+const EXPIRE_RETRY_MS = 30000;
+
+// 정리 작업: (1) 종료 시각이 지났는데 아직 내용이 남은 호출은 보낸 사람·반과 상관없이 모두 비우고,
+// (2) 지난 날짜의 호출 문서를 지운다. TV가 꺼져 있어도 학생 정보가 남지 않게 하는 보조 장치다.
+async function cleanupCalls() {
   const now = new Date();
+  const active = await getDocs(query(collection(db, 'calls'), where('status', '==', 'active')));
+  await Promise.all(active.docs.map((d) => {
+    const c = callFromDoc(d.id, d.data());
+    if (!isOverdue(c, now)) return null;
+    return updateDoc(d.ref, endFields('expired', serverTimestamp())).catch(() => {});
+  }));
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const snap = await getDocs(query(collection(db, 'calls'), where('createdAt', '<', Timestamp.fromDate(midnight))));
   await Promise.all(snap.docs.map((d) => {
@@ -57,7 +66,7 @@ export function mount(el, me) {
   const classNames = new Map();
   let selected = null;
   let myCalls = [];
-  const expireTried = new Set();
+  const expireTried = new Map();
 
   const showError = (text) => {
     $('#call-error').textContent = text;
@@ -91,8 +100,8 @@ export function mount(el, me) {
     }).join('') || '<li class="empty">오늘 보낸 호출이 없어요</li>';
 
     // 내 호출 중 종료 시각이 지난 것은 내용을 비운다(실패하면 무시).
-    list.filter((c) => isOverdue(c, now) && !expireTried.has(c.id)).forEach((c) => {
-      expireTried.add(c.id);
+    list.filter((c) => isOverdue(c, now) && now - (expireTried.get(c.id) ?? 0) >= EXPIRE_RETRY_MS).forEach((c) => {
+      expireTried.set(c.id, now.getTime());
       updateDoc(doc(db, 'calls', c.id), endFields('expired', serverTimestamp())).catch(() => {});
     });
   }
@@ -140,7 +149,7 @@ export function mount(el, me) {
     drawList();
   });
   const timer = setInterval(drawList, 30000);
-  deleteOldCalls().catch(() => {});
+  cleanupCalls().catch(() => {});
 
   return () => {
     unsub();

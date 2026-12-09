@@ -116,3 +116,17 @@ test('old calls are deleted on mount', async () => {
   await waitFor(async () => (await getDoc('calls/old')) === null);
   await page.context().close();
 });
+
+test('opening the calls tab wipes any overdue active call, even from another sender', async () => {
+  await seed((db) => setDoc(doc(db, 'calls/stale'), {
+    classId: '3', target: '9번', message: '교무실로', senderUid: 'someone-else', senderName: '다른교사',
+    createdAt: Timestamp.fromMillis(Date.now() - 2 * 3600e3), expiresAt: Timestamp.fromMillis(Date.now() - 3600e3),
+    status: 'active', endedAt: null,
+  }));
+  const page = await teacherPage('t5@s.kr');
+  await page.waitForSelector('[data-tab="calls"]');
+  const d = await waitFor(async () => { const x = await getDoc('calls/stale'); return x?.status === 'expired' && x; });
+  assert.equal(d.target, '');
+  assert.equal(d.message, '');
+  await page.context().close();
+});

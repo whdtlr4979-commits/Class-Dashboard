@@ -149,3 +149,12 @@ test('t3 does not see 관리 tab', async () => {
   assert.equal(await page.$('[data-tab="admin"]'), null);
   await page.context().close();
 });
+
+test('homeroom cannot save timetable before periods are loaded (no wipe)', async () => {
+  await seed((db) => setDoc(doc(db, 'settings/school'), { periods: [] }));
+  const page = await teacherPage('t3@s.kr', 'homeroom');
+  await page.waitForFunction(() => document.querySelector('#tt-grid')?.textContent.includes('교시 시각을 먼저'));
+  assert.equal(await page.isDisabled('#tt-save'), true);
+  assert.deepEqual((await getDoc('classes/3')).timetable.wed, ROW);
+  await page.context().close();
+});
