@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseHM, dateKey, dayKey, validatePeriods, todaySchedule, getDayStatus, computeExpiry } from '../../js/lib/time.js';
+import { parseHM, dateKey, dayKey, validatePeriods, todaySchedule, getDayStatus, computeExpiry, boardSlots } from '../../js/lib/time.js';
 
 const P = [
   { no: 1, start: '08:40', end: '09:30' },
@@ -56,4 +56,33 @@ test('computeExpiry', () => {
   assert.deepEqual(computeExpiry(at(14, 40), P, ROW), at(23, 59, 59)); // 마지막 교시 중
   assert.deepEqual(computeExpiry(at(16, 0), P, ROW), at(23, 59, 59)); // 수업 후
   assert.deepEqual(computeExpiry(new Date(2026, 11, 12, 10, 0), P, ROW), new Date(2026, 11, 12, 23, 59, 59)); // 주말
+});
+
+test('boardSlots during class', () => {
+  const b = boardSlots(at(10, 50, 30), P, ROW);
+  assert.equal(b.phase, 'class');
+  assert.deepEqual(b.slots.map((s) => s.state), ['done', 'done', 'current', 'next', 'waiting', 'waiting']);
+  assert.equal(b.slots[2].minutesLeft, 40);
+  assert.ok(Math.abs(b.slots[2].progress - 0.21) < 0.001);
+  assert.equal(b.slots[3].startsIn, undefined);
+  assert.equal(b.slots[2].subject, '선택A');
+  assert.equal(b.slots[2].start, '10:40');
+});
+
+test('boardSlots in break highlights next (Review Focus 5)', () => {
+  const b = boardSlots(at(9, 35), P, ROW);
+  assert.equal(b.phase, 'break');
+  assert.deepEqual(b.slots.map((s) => s.state).slice(0, 3), ['done', 'next', 'waiting']);
+  assert.equal(b.slots[1].startsIn, 5);
+  assert.equal(b.slots[1].minutesLeft, undefined);
+});
+
+test('boardSlots lunch / before / after / none', () => {
+  assert.equal(boardSlots(at(12, 45), P, ROW).phase, 'lunch');
+  const before = boardSlots(at(8, 30), P, ROW);
+  assert.equal(before.phase, 'before'); assert.equal(before.slots[0].state, 'next'); assert.equal(before.slots[0].startsIn, 10);
+  const after = boardSlots(at(15, 30), P, ROW);
+  assert.equal(after.phase, 'after'); assert.ok(after.slots.every((s) => s.state === 'done'));
+  assert.deepEqual(boardSlots(new Date(2026, 11, 12, 10, 0), P, ROW), { phase: 'none', slots: [] }); // Review Focus 2
+  assert.deepEqual(boardSlots(at(10, 0), P, []), { phase: 'none', slots: [] });
 });

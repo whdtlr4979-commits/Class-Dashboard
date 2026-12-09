@@ -12,34 +12,34 @@ export function renderClock(now) {
   return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
 
-const slotName = (s) => (s.subject ? `${s.no}교시 ${e(s.subject)}` : `${s.no}교시`);
-const nextLine = (s) => (s ? `<div class="status-next">다음: ${slotName(s)}</div>` : '');
+const STATE_LABEL = { done: '종료', current: '수업 중', next: '다음', waiting: '대기' };
+const PHASE_LABEL = {
+  class: '', break: '쉬는 시간', lunch: '점심시간', before: '수업 시작 전', after: '오늘 수업 끝', none: '오늘은 수업이 없어요',
+};
 
-export function renderStatus(status) {
-  switch (status.kind) {
-    case 'class':
-      return `<div class="status-main">지금 <strong>${slotName(status.current)}</strong></div>`
-        + `<div class="status-left">끝나기까지 ${status.minutesLeft}분</div>`
-        + nextLine(status.next);
-    case 'break':
-      return `<div class="status-main"><strong>${status.lunch ? '점심시간' : '쉬는 시간'}</strong></div>`
-        + `<div class="status-left">${status.next.no}교시까지 ${status.minutesLeft}분</div>`
-        + nextLine(status.next);
-    case 'before':
-      return '<div class="status-main"><strong>수업 시작 전</strong></div>'
-        + `<div class="status-left">${status.next.no}교시까지 ${status.minutesLeft}분</div>`
-        + nextLine(status.next);
-    case 'after':
-      return '<div class="status-main"><strong>오늘 수업 끝</strong></div>';
-    default:
-      return '<div class="status-main"><strong>오늘은 수업이 없어요</strong></div>';
+function renderCard(s) {
+  let left = '';
+  if (s.state === 'current') {
+    left = `<span class="card-left">${s.minutesLeft}분 남음</span>`
+      + `<span class="card-progress"><i style="width:${Math.round(s.progress * 100)}%"></i></span>`;
+  } else if (s.startsIn != null) {
+    left = `<span class="card-left">${s.startsIn}분 후 시작</span>`;
   }
+  return `<li class="card is-${s.state}">`
+    + `<span class="card-time">${e(s.start)}</span>`
+    + `<span class="card-no">${s.no}교시</span>`
+    + `<span class="card-subject">${e(s.subject)}</span>`
+    + `<span class="card-state">${STATE_LABEL[s.state]}</span>`
+    + left
+    + '</li>';
 }
 
-export function renderTimetableRow(schedule, currentNo) {
-  return schedule
-    .map((s) => `<li class="slot${s.no === currentNo ? ' is-current' : ''}"><span class="no">${s.no}</span>${e(s.subject)}</li>`)
-    .join('');
+export function renderBoard(board) {
+  return board.slots.map(renderCard).join('');
+}
+
+export function renderPhase(phase) {
+  return PHASE_LABEL[phase] ?? '';
 }
 
 export function renderNotices(items) {

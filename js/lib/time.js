@@ -79,3 +79,31 @@ export function computeExpiry(now, periods, row) {
   if (i === -1 || !schedule[i + 1]) return endOfDay(now);
   return at(now, schedule[i + 1].start);
 }
+
+// 전광판 카드 줄: 교시마다 종료/수업 중/다음/대기 상태를 붙인다.
+export function boardSlots(now, periods, row) {
+  const status = getDayStatus(now, periods, row);
+  if (status.kind === 'noSchedule') return { phase: 'none', slots: [] };
+  const schedule = todaySchedule(periods, row);
+  const pick = status.kind === 'class' ? status.current : status.next;
+  const pivot = pick ? schedule.findIndex((s) => s.no === pick.no) : schedule.length;
+  const phase = status.kind === 'break' ? (status.lunch ? 'lunch' : 'break') : status.kind;
+
+  const slots = schedule.map((s, i) => {
+    const slot = { ...s };
+    if (i < pivot) slot.state = 'done';
+    else if (i === pivot && phase === 'class') {
+      const start = at(now, s.start);
+      const end = at(now, s.end);
+      slot.state = 'current';
+      slot.minutesLeft = status.minutesLeft;
+      slot.progress = Math.min(1, Math.max(0, (now - start) / (end - start)));
+    } else if (i === pivot) {
+      slot.state = 'next';
+      slot.startsIn = status.minutesLeft;
+    } else if (i === pivot + 1 && phase === 'class') slot.state = 'next';
+    else slot.state = 'waiting';
+    return slot;
+  });
+  return { phase, slots };
+}
