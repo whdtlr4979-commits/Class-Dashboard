@@ -23,11 +23,12 @@ function contrast(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-test('tokens.css defines brand colors', () => {
+test('tokens match Office-calendar', () => {
   const s = css();
-  for (const t of ['--rose-500: #d6336c', '--rose-400: #f06595', '--amber-400: #fcc419', '--tv-bg: #16121d']) {
+  for (const t of ['--bg: #F2F2F7', '--label: #1D1D1F', '--blue: #007AFF', '--blue-strong: #0066D6', '--red: #FF3B30', '--yellow: #FFCC00', '--radius-card: 22px']) {
     assert.ok(s.includes(t), t);
   }
+  for (const old of ['--rose-', '--tv-', '--ui-', '--amber-']) assert.ok(!s.includes(old), old);
 });
 
 test('font is self-hosted with fallbacks', () => {
@@ -48,13 +49,13 @@ test('both pages load tokens.css first', () => {
 });
 
 test('contrast is readable (Review Focus 4)', () => {
-  assert.ok(contrast(token('tv-text'), token('tv-bg')) >= 7);
-  assert.ok(contrast(token('tv-text'), token('tv-card')) >= 7);
-  assert.ok(contrast('#ffffff', token('rose-500')) >= 4.5);
-  assert.ok(contrast(token('tv-muted'), token('tv-bg')) >= 4.5);
-  assert.ok(contrast('#1f1726', token('amber-400')) >= 4.5);
-  assert.ok(contrast(token('ui-text'), token('ui-bg')) >= 7);
-  assert.ok(contrast(token('ui-muted'), token('ui-card')) >= 4.5);
+  const pairs = [
+    ['label', 'bg', 7], ['label2', 'bg', 4.5], ['label2', 'surface', 4.5], ['#ffffff', 'blue-strong', 4.5],
+    ['label', 'yellow', 4.5], ['#ffffff', 'red-text', 4.5], ['blue-text', 'blue-tint', 4.5],
+    ['green-text', 'green-tint', 4.5], ['red-text', 'surface', 4.5], ['blue-text', 'surface', 4.5],
+  ];
+  const v = (x) => (x.startsWith('#') ? x : token(x));
+  for (const [a, b, min] of pairs) assert.ok(contrast(v(a), v(b)) >= min, `${a}/${b}`);
 });
 
 test('current card text colors meet 4.5:1 on its actual background (Review Focus 4)', () => {

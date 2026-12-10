@@ -1,4 +1,4 @@
-/* 두 화면이 함께 쓰는 디자인 토큰: 색·글꼴·모서리 */
+/* 두 화면이 함께 쓰는 디자인 토큰. 값은 Office-calendar(src/index.css의 @theme, src/styles/apple.css)와 같다. */
 @font-face {
   font-family: "Pretendard Variable";
   src: url("../fonts/PretendardVariable.woff2") format("woff2-variations");
@@ -8,32 +8,38 @@
 }
 
 :root {
-  /* 대표색: 베리 로즈 */
-  --rose-50: #fff0f6;
-  --rose-100: #ffdeeb;
-  --rose-400: #f06595; /* 어두운 바탕용 */
-  --rose-500: #d6336c;
-  --rose-600: #c2255c;
-  --rose-700: #a61e4d;
-  --amber-400: #fcc419; /* 호출 띠 */
+  /* iOS 시맨틱 색 */
+  --bg: #F2F2F7;
+  --surface: #FFFFFF;
+  --label: #1D1D1F;
+  --label2: #6E6E73;
+  --label3: #AEAEB2;
+  --sep: rgba(60, 60, 67, 0.12);
+  --fill: rgba(118, 118, 128, 0.12);
+  --fill2: rgba(118, 118, 128, 0.07);
 
-  /* TV: 어두운 전광판 */
-  --tv-bg: #16121d;
-  --tv-card: #251f2e;
-  --tv-line: #3a3245;
-  --tv-text: #fbf7fc;
-  --tv-muted: #a99fb6;
+  /* iOS 시스템 색. 흰 글자를 올리거나 글자로 쓸 때는 대비 4.5:1이 되는 진한 값(-strong, -text)을 쓴다. */
+  --blue: #007AFF;
+  --blue-strong: #0066D6;
+  --blue-text: #0040DD;
+  --blue-tint: #DEEEFF;
+  --red: #FF3B30;
+  --red-text: #D70015;
+  --green: #34C759;
+  --green-text: #1E7B34;
+  --green-tint: #DFF6E4;
+  --yellow: #FFCC00;
+  --orange: #FF9500;
 
-  /* 교사 화면: 밝은 바탕 */
-  --ui-bg: #faf6f9;
-  --ui-card: #ffffff;
-  --ui-text: #1f1726;
-  --ui-muted: #6e6478;
-  --ui-line: #e9dfe7;
-  --ui-danger: #c92a2a;
+  /* 모양 */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-card: 22px;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.06);
+  --shadow-float: 0 6px 24px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
 
   --font: "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
 }
