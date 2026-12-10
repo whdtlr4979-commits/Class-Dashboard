@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateEventInput, visibleEvents, nextEvent, monthCells, eventsByDay, eventFromDoc, monthEvents, EVENT_TITLE_MAX } from '../../js/lib/events.js';
+import { validateEventInput, visibleEvents, nextEvent, monthCells, eventsByDay, eventFromDoc, monthEvents, eventRangeLabel, listOrder, EVENT_TITLE_MAX } from '../../js/lib/events.js';
 
 test('validateEventInput', () => {
   assert.equal(EVENT_TITLE_MAX, 40);
@@ -69,4 +69,38 @@ test('monthEvents keeps this month\'s finished events (Review Focus 3)', () => {
   ];
   const got = monthEvents(list, '3', '2026-11-29', '2027-01-02').map((x) => x.id);
   assert.deepEqual(got, ['a', 'f', 'b']);
+});
+
+const E = (id, start, end = start, title = id) => ({ id, scope: 'all', title, start, end });
+
+test('validateEventInput caps an event at one year', () => {
+  assert.equal(validateEventInput({ title: 'a', start: '2026-03-02', end: '2027-02-28' }).ok, true);
+  assert.equal(validateEventInput({ title: 'a', start: '2026-12-01', end: '2027-12-01' }).ok, true);
+  assert.equal(validateEventInput({ title: 'a', start: '2026-12-01', end: '2027-12-02' }).error, '일정 기간은 1년을 넘을 수 없어요');
+});
+
+test('nextEvent prefers the event whose start is nearest today', () => {
+  const long = E('long', '2026-12-01', '2026-12-31');
+  const exam = E('exam', '2026-12-15', '2026-12-18');
+  const talk = E('talk', '2026-12-10');
+  const vac = E('vac', '2026-12-31');
+  const pick = (list, t) => { const n = nextEvent(visibleEvents(list, '3', t), t); return n && `${n.label} ${n.event.id}`; };
+  assert.equal(pick([long, exam], '2026-12-10'), 'D-5 exam');
+  assert.equal(pick([long, exam, talk], '2026-12-10'), '오늘 talk');
+  assert.equal(pick([long, exam, vac], '2026-12-16'), '진행 중 exam');
+  assert.equal(pick([E('on', '2026-12-08', '2026-12-12'), E('up', '2026-12-12')], '2026-12-10'), 'D-2 up');
+  assert.equal(pick([long], '2026-12-20'), '진행 중 long');
+});
+
+test('eventRangeLabel shows the year only when it is not this year', () => {
+  assert.equal(eventRangeLabel(E('a', '2026-12-15', '2026-12-18'), 2026), '12/15~12/18');
+  assert.equal(eventRangeLabel(E('a', '2026-12-31'), 2026), '12/31');
+  assert.equal(eventRangeLabel(E('a', '2026-12-31', '2027-01-02'), 2026), '12/31~2027/1/2');
+  assert.equal(eventRangeLabel(E('a', '2026-12-01', '2027-12-01'), 2026), '12/1~2027/12/1');
+  assert.equal(eventRangeLabel(E('a', '2025-12-30'), 2026), '2025/12/30');
+});
+
+test('listOrder puts current and upcoming first, past last (latest first)', () => {
+  const list = [E('p1', '2026-11-01'), E('u2', '2026-12-20'), E('p2', '2026-12-01', '2026-12-05'), E('now', '2026-12-08', '2026-12-12'), E('u1', '2026-12-15')];
+  assert.deepEqual(listOrder(list, '2026-12-10').map((e) => e.id), ['now', 'u1', 'u2', 'p2', 'p1']);
 });

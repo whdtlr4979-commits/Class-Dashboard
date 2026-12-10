@@ -104,6 +104,18 @@ test('homeroom adds and deletes event', async () => {
   await page.context().close();
 });
 
+test('homeroom event appears on the TV calendar', async () => {
+  const tv = await tvPage();
+  const page = await teacherPage('t3@s.kr', 'homeroom');
+  await page.waitForSelector('#event-title');
+  await page.fill('#event-title', '학급 회의');
+  await page.fill('#event-start', '2026-12-11');
+  await page.click('#event-add');
+  await tv.waitForFunction(() => document.querySelector('#calendar')?.textContent.includes('학급 회의'), null, { timeout: 5000 });
+  await tv.context().close();
+  await page.context().close();
+});
+
 test('event validation error', async () => {
   const page = await teacherPage('t3@s.kr', 'homeroom');
   await page.waitForSelector('#event-title');

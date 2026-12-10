@@ -5,11 +5,8 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
 import { dateKey } from '../lib/time.js';
-import { validateEventInput, eventFromDoc, EVENT_TITLE_MAX } from '../lib/events.js';
+import { validateEventInput, eventFromDoc, eventRangeLabel, listOrder, EVENT_TITLE_MAX } from '../lib/events.js';
 import { escapeHtml as e } from '../lib/escape.js';
-
-const md = (key) => { const [, m, d] = key.split('-').map(Number); return `${m}/${d}`; };
-const span = (ev) => (ev.start === ev.end ? md(ev.start) : `${md(ev.start)}~${md(ev.end)}`);
 
 export function mountEvents(el, me, scope) {
   el.innerHTML = `
@@ -31,16 +28,19 @@ export function mountEvents(el, me, scope) {
   };
 
   const unsub = onSnapshot(query(collection(db, 'events'), where('scope', '==', scope)), (snap) => {
-    const today = dateKey(new Date());
-    const list = snap.docs
-      .map((d) => eventFromDoc(d.id, d.data({ serverTimestamps: 'estimate' })))
-      .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.title.localeCompare(b.title, 'ko')));
+    const now = new Date();
+    const today = dateKey(now);
+    const list = listOrder(snap.docs.map((d) => eventFromDoc(d.id, d.data({ serverTimestamps: 'estimate' }))), today);
     $('#event-list').innerHTML = list.map((ev) => {
       const past = ev.end < today;
       return `<li data-event-id="${e(ev.id)}" class="${past ? 'is-past' : ''}">`
-        + `<span class="text"><b class="when">${span(ev)}</b> ${e(ev.title)}${past ? ' <small>(지난 일정)</small>' : ''}</span>`
+        + `<span class="text"><b class="when">${eventRangeLabel(ev, now.getFullYear())}</b> ${e(ev.title)}${past ? ' <small>(지난 일정)</small>' : ''}</span>`
         + `<button type="button" class="delete" data-event-id="${e(ev.id)}">삭제</button></li>`;
     }).join('') || '<li class="empty">올린 일정이 없어요</li>';
+  }, () => {
+    // 보안 규칙을 새 버전으로 다시 게시하지 않았으면 일정을 읽을 수 없다(docs/SETUP.md 4단계).
+    $('#event-list').innerHTML = '';
+    showError('일정을 불러오지 못했어요. 관리자가 Firebase 보안 규칙을 다시 게시했는지 확인해 주세요.');
   });
 
   $('#event-list').addEventListener('click', (ev) => {

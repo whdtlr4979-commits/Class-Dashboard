@@ -59,6 +59,15 @@ function visibleChips(page, day) {
   }, day);
 }
 
+// 칸 밖으로 잘린 날짜 숫자·"+N" (달력이 아주 낮아져도 날짜는 다 보여야 한다).
+function clippedDayLabels(page) {
+  return page.evaluate(() => [...document.querySelectorAll('#calendar .cal-num, #calendar .cal-more:not([hidden])')].filter((el) => {
+    const c = el.closest('.cal-day').getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5;
+  }).map((el) => el.textContent));
+}
+
 function seedEvent(id, title, start, end = start) {
   return seed((db) => setDoc(doc(db, `events/${id}`), { scope: 'all', title, start, end, createdBy: 'admin@s.kr', createdAt: Timestamp.now() }));
 }
@@ -210,8 +219,14 @@ test('six-week month fits (Review Focus 1)', async () => {
   await page.goto(tv());
   await page.waitForFunction(() => document.querySelector('#calendar .cal-ev') && document.querySelector('#board .is-current'));
   assert.equal(await page.locator('#calendar .cal-day').count(), 42);
-  const clip = await page.evaluate(() => { const c = document.querySelector('#calendar').closest('.panel'); return c.scrollHeight - c.clientHeight; });
-  assert.ok(clip <= 0, `calendar clipped by ${clip}px`);
+  const gap = await page.evaluate(() => {
+    const grid = document.querySelector('#calendar .cal-grid').getBoundingClientRect();
+    const panel = document.querySelector('#calendar').closest('.panel').getBoundingClientRect();
+    const board = document.querySelector('#board').getBoundingClientRect();
+    return { gridInPanel: panel.bottom - grid.bottom, panelAboveBoard: board.top - panel.bottom };
+  });
+  assert.ok(gap.gridInPanel >= 0 && gap.panelAboveBoard >= 0, JSON.stringify(gap));
+  assert.deepEqual(await clippedDayLabels(page), []);
   assert.deepEqual(await halfClippedChips(page), []);
   assert.deepEqual(await unaccountedDays(page), []);
   const box = await page.locator('#board .is-current').boundingBox();
@@ -250,6 +265,22 @@ test('three calls keep board on screen (Review Focus 5)', async () => {
   assert.ok(cur && cur.height > 0 && cur.y + cur.height <= last.y, JSON.stringify({ cur, last }));
   assert.deepEqual(await halfClippedChips(page), []);
   assert.deepEqual(await unaccountedDays(page), []);
+  await page.context().close();
+});
+
+test('day numbers stay whole with five calls in a six-week month', async () => {
+  const time = new Date(2026, 4, 13, 10, 50);
+  await seedFiveOn('2026-05-20');
+  for (let i = 1; i <= 5; i++) {
+    await seedCall(`q${i}`, { target: `${i}번`, createdAt: Timestamp.fromMillis(time.getTime() - (10 - i) * 1000), expiresAt: Timestamp.fromMillis(time.getTime() + 3600e3) });
+  }
+  const page = await newPage(browser, { fixedTime: time });
+  await page.goto(tv());
+  await page.waitForFunction(() => document.querySelectorAll('#calls .call').length === 5 && document.querySelector('#calendar .cal-ev') && document.querySelector('#board .is-current'));
+  assert.deepEqual(await clippedDayLabels(page), []);
+  assert.deepEqual(await unaccountedDays(page), []);
+  const last = await page.locator('#calls .call >> nth=4').locator('.confirm').boundingBox();
+  assert.ok(last.y + last.height <= 1080, JSON.stringify(last));
   await page.context().close();
 });
 

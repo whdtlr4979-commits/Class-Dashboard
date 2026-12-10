@@ -116,6 +116,7 @@ button:not(:disabled):active { transform: scale(0.96); }
 }
 .cal-day {
   position: relative;
+  container-type: size; /* 칸 높이에 맞춰 날짜 숫자를 줄인다(호출이 여러 건 떠 칸이 아주 낮아질 때) */
   display: flex;
   flex-direction: column;
   flex-wrap: wrap; /* 칸이 낮으면 들어가지 못한 띠는 옆 줄로 넘어가 통째로 숨는다(반쯤 잘리지 않게) */
@@ -130,14 +131,15 @@ button:not(:disabled):active { transform: scale(0.96); }
 .cal-num {
   flex: none;
   /* 좌우 여백으로 칸 너비를 꽉 채운다: 띠가 모두 넘어가도 다음 줄이 칸 밖에서 시작하게 */
-  margin-inline: calc((100% - 1.4vw) / 2);
-  width: 1.4vw;
-  height: 1.4vw;
+  --n: min(1.4vw, 100cqh);
+  margin-inline: calc((100% - var(--n)) / 2);
+  width: var(--n);
+  height: var(--n);
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  font-size: 1vw;
+  font-size: calc(var(--n) * 0.72);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -166,7 +168,7 @@ button:not(:disabled):active { transform: scale(0.96); }
   position: absolute;
   top: 0.25vw;
   right: 0.35vw;
-  font-size: 1.05vw;
+  font-size: min(1.05vw, calc(100cqh / 1.4));
   font-weight: 700;
   line-height: 1.35;
   color: var(--label2);
