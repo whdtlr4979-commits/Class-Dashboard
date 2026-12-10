@@ -38,6 +38,14 @@ export function visibleEvents(events, classId, todayKey) {
     .sort(byStartThenTitle);
 }
 
+// 달력에 그릴 일정: 이 반에 보이는 것 중 화면에 보이는 날짜 범위[firstKey, lastKey]에 걸친 것(이미 끝난 것 포함).
+export function monthEvents(events, classId, firstKey, lastKey) {
+  return events
+    .filter((e) => e.scope === 'all' || e.scope === classId)
+    .filter((e) => e.end >= firstKey && e.start <= lastKey)
+    .sort(byStartThenTitle);
+}
+
 function daysBetween(fromKey, toKey) {
   const [a, b] = [fromKey, toKey].map((k) => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d); });
   return Math.round((b - a) / DAY_MS);

@@ -76,7 +76,8 @@ export function renderCalendar({ month0, todayKey, cells, byDay, next }) {
     const chips = evs.slice(0, CHIPS_PER_DAY)
       .map((ev) => `<span class="cal-ev ${ev.scope === 'all' ? 'is-all' : 'is-class'}">${e(ev.title)}</span>`).join('');
     const more = evs.length > CHIPS_PER_DAY ? `<span class="cal-more">+${evs.length - CHIPS_PER_DAY}</span>` : '';
-    const cls = `cal-day${c.inMonth ? '' : ' is-out'}${c.key === todayKey ? ' is-today' : ''}${weekendClass(c.weekday)}`;
+    const when = c.key === todayKey ? ' is-today' : c.key < todayKey ? ' is-past' : '';
+    const cls = `cal-day${c.inMonth ? '' : ' is-out'}${when}${weekendClass(c.weekday)}`;
     const count = evs.length ? ` data-count="${evs.length}"` : '';
     return `<div class="${cls}"${count}><span class="cal-num">${c.day}</span>${chips}${more}</div>`;
   }).join('');

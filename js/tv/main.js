@@ -6,7 +6,7 @@ import { db, isConfigured } from '../firebase.js';
 import { boardSlots, dayKey, dateKey } from '../lib/time.js';
 import { callFromDoc, visibleCalls, isOverdue, endFields } from '../lib/calls.js';
 import { noticeFromDoc, visibleNotices, pageNotices } from '../lib/notices.js';
-import { eventFromDoc, visibleEvents, nextEvent, monthCells, eventsByDay } from '../lib/events.js';
+import { eventFromDoc, visibleEvents, monthEvents, nextEvent, monthCells, eventsByDay } from '../lib/events.js';
 import { escapeHtml } from '../lib/escape.js';
 import { renderDate, renderClock, renderBoard, renderPhase, renderNotices, renderCalls, renderCalendar } from './render.js';
 import { watchCalendar } from './calendar-fit.js';
@@ -91,6 +91,7 @@ function drawNotices() {
 }
 
 // 날짜가 바뀌면 화면을 새로 불러오므로, 달력은 일정이 바뀔 때만 다시 그린다.
+// 칸에는 이번 달에 걸친 일정을 모두(지난 것은 흐리게), 머리의 D-day에는 아직 안 끝난 일정만 쓴다.
 function drawCalendar() {
   const now = new Date();
   const todayKey = dateKey(now);
@@ -100,7 +101,7 @@ function drawCalendar() {
     month0: now.getMonth(),
     todayKey,
     cells,
-    byDay: eventsByDay(list, cells),
+    byDay: eventsByDay(monthEvents(state.events, state.classId, cells[0].key, cells.at(-1).key), cells),
     next: nextEvent(list, todayKey),
   });
   state.fitCalendar();

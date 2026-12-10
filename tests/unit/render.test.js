@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderDate, renderClock, renderBoard, renderPhase, renderNotices, renderCalls, renderCalendar } from '../../js/tv/render.js';
-import { monthCells, eventsByDay, visibleEvents, nextEvent } from '../../js/lib/events.js';
+import { monthCells, eventsByDay, visibleEvents, nextEvent, monthEvents } from '../../js/lib/events.js';
 
 const slot = (no, subject, start = '10:40', end = '11:30') => ({ no, subject, start, end });
 
@@ -75,7 +75,8 @@ test('renderPhase labels', () => {
 function calendar(events, todayKey = '2026-12-10') {
   const cells = monthCells(2026, 11);
   const visible = visibleEvents(events, '3', todayKey);
-  return renderCalendar({ year: 2026, month0: 11, todayKey, cells, byDay: eventsByDay(visible, cells), next: nextEvent(visible, todayKey) });
+  const inMonth = monthEvents(events, '3', cells[0].key, cells.at(-1).key);
+  return renderCalendar({ year: 2026, month0: 11, todayKey, cells, byDay: eventsByDay(inMonth, cells), next: nextEvent(visible, todayKey) });
 }
 const dayCell = (html, day) => html.split('<div class="cal-day').find((c) => new RegExp(`class="cal-num">${day}<`).test(c) && !c.includes('is-out'));
 
@@ -109,4 +110,13 @@ test('renderCalendar escapes titles and omits next when none', () => {
   assert.ok(h.includes('&lt;img&gt;'));
   assert.ok(!h.includes('<img>'));
   assert.ok(!calendar([]).includes('cal-next'));
+});
+
+test('renderCalendar keeps finished events this month, marked past (Review Focus 3)', () => {
+  const h = calendar([{ id: 'a', scope: 'all', title: '체험', start: '2026-11-28', end: '2026-12-02' }]);
+  assert.ok(dayCell(h, 1).includes('is-past'));
+  assert.ok(dayCell(h, 1).includes('체험'));
+  assert.ok(!dayCell(h, 10).includes('is-past'));
+  assert.ok(!dayCell(h, 11).includes('is-past'));
+  assert.ok(!h.includes('cal-next'));
 });

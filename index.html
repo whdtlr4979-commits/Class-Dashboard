@@ -20,7 +20,7 @@
 <body>
   <header class="top">
     <div id="class-name" class="class-name"></div>
-    <div class="when"><span id="date"></span><span id="clock"></span></div>
+    <div class="when"><span id="phase" class="phase" hidden></span><span id="date"></span><span id="clock"></span></div>
   </header>
   <main class="upper">
     <section class="panel calendar" aria-label="이번 달 일정">
@@ -32,7 +32,6 @@
     </section>
   </main>
   <section class="board-wrap" aria-label="오늘 시간표">
-    <div id="phase" class="phase" hidden></div>
     <ul id="board" class="board"></ul>
   </section>
   <footer id="calls" class="calls" aria-live="polite"></footer>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateEventInput, visibleEvents, nextEvent, monthCells, eventsByDay, eventFromDoc, EVENT_TITLE_MAX } from '../../js/lib/events.js';
+import { validateEventInput, visibleEvents, nextEvent, monthCells, eventsByDay, eventFromDoc, monthEvents, EVENT_TITLE_MAX } from '../../js/lib/events.js';
 
 test('validateEventInput', () => {
   assert.equal(EVENT_TITLE_MAX, 40);
@@ -55,4 +55,18 @@ test('eventsByDay spans month boundary (Review Focus 3)', () => {
   const byDay = eventsByDay([{ id: 'x', start: '2026-11-28', end: '2026-12-02' }], monthCells(2026, 11));
   for (const k of ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02']) assert.equal(byDay.get(k)?.[0].id, 'x', k);
   assert.equal(byDay.get('2026-12-03'), undefined);
+});
+
+test('monthEvents keeps this month\'s finished events (Review Focus 3)', () => {
+  const ev = (id, scope, title, start, end = start) => ({ id, scope, title, start, end });
+  const list = [
+    ev('a', 'all', '체험', '2026-11-28', '2026-12-02'),
+    ev('b', '3', '상담', '2026-12-09'),
+    ev('c', '4', '4반만', '2026-12-09'),
+    ev('d', 'all', '지난달', '2026-11-02', '2026-11-03'),
+    ev('e', 'all', '내년', '2027-01-10'),
+    ev('f', 'all', '가', '2026-12-09'),
+  ];
+  const got = monthEvents(list, '3', '2026-11-29', '2027-01-02').map((x) => x.id);
+  assert.deepEqual(got, ['a', 'f', 'b']);
 });

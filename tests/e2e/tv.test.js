@@ -50,6 +50,19 @@ function unaccountedDays(page) {
   }).map((day) => day.querySelector('.cal-num').textContent));
 }
 
+// 그달 day일 칸에서 통째로 보이는 일정 띠 수.
+function visibleChips(page, day) {
+  return page.evaluate((d) => {
+    const cell = [...document.querySelectorAll('#calendar .cal-day:not(.is-out)')].find((c) => c.querySelector('.cal-num').textContent === String(d));
+    const c = cell.getBoundingClientRect();
+    return [...cell.querySelectorAll('.cal-ev')].filter((el) => { const r = el.getBoundingClientRect(); return r.left < c.right && r.bottom <= c.bottom + 0.5; }).length;
+  }, day);
+}
+
+function seedEvent(id, title, start, end = start) {
+  return seed((db) => setDoc(doc(db, `events/${id}`), { scope: 'all', title, start, end, createdBy: 'admin@s.kr', createdAt: Timestamp.now() }));
+}
+
 function seedFiveOn(day) {
   return seed(async (db) => {
     for (let i = 1; i <= 5; i++) await setDoc(doc(db, `events/f${i}`), { scope: 'all', title: `행사 ${i}`, start: day, end: day, createdBy: 'admin@s.kr', createdAt: Timestamp.now() });
@@ -238,6 +251,38 @@ test('three calls keep board on screen (Review Focus 5)', async () => {
   assert.deepEqual(await halfClippedChips(page), []);
   assert.deepEqual(await unaccountedDays(page), []);
   await page.context().close();
+});
+
+test('past events this month stay on the calendar (Review Focus 3)', async () => {
+  await seedEvent('p1', '체험학습', '2026-12-01', '2026-12-02');
+  const page = await newPage(browser, { fixedTime: WED_1050 });
+  await page.goto(tv());
+  await page.waitForFunction(() => document.querySelector('#calendar')?.textContent.includes('기말고사'));
+  assert.ok((await page.textContent('#calendar')).includes('체험학습'));
+  assert.ok((await page.textContent('#calendar .cal-next')).includes('기말고사'));
+  await page.context().close();
+});
+
+test('event titles stay readable in tight layouts (Review Focus 1, 5)', async () => {
+  const at = async (time, calls, day) => {
+    for (let i = 1; i <= calls; i++) {
+      await seedCall(`r${i}`, { target: `${i}번`, createdAt: Timestamp.fromMillis(time.getTime() - (10 - i) * 1000), expiresAt: Timestamp.fromMillis(time.getTime() + 3600e3) });
+    }
+    const page = await newPage(browser, { fixedTime: time });
+    await page.goto(tv());
+    await page.waitForFunction((n) => document.querySelectorAll('#calls .call').length === n && document.querySelector('#calendar .cal-ev') && document.querySelector('#board li'), calls);
+    const shown = await visibleChips(page, day);
+    const size = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#calendar .cal-ev')).fontSize));
+    await page.context().close();
+    return { shown, size };
+  };
+  await seedEvent('m1', '체육대회', '2026-05-20');
+  await seedEvent('m2', '학생회 선거', '2026-05-20');
+  const mayClass = await at(new Date(2026, 4, 13, 10, 50), 0, 20);
+  assert.equal(mayClass.shown, 2, '6-week month in class: both events');
+  assert.ok(mayClass.size >= 21, `chip text ${mayClass.size}px`);
+  assert.ok((await at(new Date(2026, 4, 13, 9, 35), 1, 20)).shown >= 1, '6-week month, break, 1 call');
+  assert.ok((await at(new Date(2026, 11, 9, 9, 35), 2, 15)).shown >= 1, '5-week month, break, 2 calls');
 });
 
 test('TV recovers when backend is unreachable at load (no false "no classes")', async () => {
