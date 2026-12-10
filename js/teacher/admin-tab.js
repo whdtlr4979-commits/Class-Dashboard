@@ -7,6 +7,7 @@ import { validatePeriods } from '../lib/time.js';
 import { validateTeacherInput } from '../lib/teachers.js';
 import { escapeHtml as e } from '../lib/escape.js';
 import { mountNotices } from './homeroom-tab.js';
+import { mountEvents } from './events-card.js';
 
 function card(el) {
   const s = document.createElement('section');
@@ -213,9 +214,11 @@ export function mount(el, me) {
   mountClasses(card(el), classes);
   const unsubTeachers = mountTeachers(card(el), me, classes);
   const unsubNotices = mountNotices(card(el), me, 'all');
+  const unsubEvents = mountEvents(card(el), me, 'all');
   return () => {
     classes.unsub();
     unsubTeachers();
     unsubNotices();
+    unsubEvents();
   };
 }

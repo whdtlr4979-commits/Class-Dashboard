@@ -1,4 +1,4 @@
-// 우리 반 탭: 담임이 자기 반 시간표와 공지를 관리한다.
+// 우리 반 탭: 담임이 자기 반 시간표·공지·일정을 관리한다.
 // mountNotices 는 관리 탭의 전체 공지에서도 재사용한다.
 import {
   collection, doc, query, where, onSnapshot, getDoc, addDoc, updateDoc, deleteDoc, serverTimestamp,
@@ -7,6 +7,7 @@ import { db } from '../firebase.js';
 import { DAY_KEYS, dateKey } from '../lib/time.js';
 import { validateNoticeInput, noticeFromDoc, NOTICE_MAX } from '../lib/notices.js';
 import { escapeHtml as e } from '../lib/escape.js';
+import { mountEvents } from './events-card.js';
 
 const DAY_LABELS = { mon: '월', tue: '화', wed: '수', thu: '목', fri: '금' };
 
@@ -118,7 +119,14 @@ export function mount(el, me) {
   tt.className = 'card';
   const notices = document.createElement('section');
   notices.className = 'card';
-  el.append(tt, notices);
+  const events = document.createElement('section');
+  events.className = 'card';
+  el.append(tt, notices, events);
   mountTimetable(tt, me);
-  return mountNotices(notices, me, me.homeroom);
+  const unsubNotices = mountNotices(notices, me, me.homeroom);
+  const unsubEvents = mountEvents(events, me, me.homeroom);
+  return () => {
+    unsubNotices();
+    unsubEvents();
+  };
 }

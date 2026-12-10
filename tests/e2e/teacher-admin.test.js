@@ -1,6 +1,6 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, collection, getDocs } from 'firebase/firestore';
 import { startServer, newPage, seed, clear, getDoc, cleanup, waitFor, chromium, PERIODS, ROW, WED_1050 } from './harness.js';
 
 let server;
@@ -77,6 +77,56 @@ test('homeroom notice validation error', async () => {
   await page.waitForSelector('#notice-text');
   await page.click('#notice-add');
   await page.waitForSelector('#notice-error:not([hidden])');
+  await page.context().close();
+});
+
+async function listEvents() {
+  let rows = [];
+  await seed(async (db) => { rows = (await getDocs(collection(db, 'events'))).docs.map((d) => d.data()); });
+  return rows;
+}
+
+test('homeroom adds and deletes event', async () => {
+  const page = await teacherPage('t3@s.kr', 'homeroom');
+  await page.waitForSelector('#event-title');
+  await page.fill('#event-title', '상담 주간');
+  await page.fill('#event-start', '2026-12-15');
+  await page.fill('#event-end', '2026-12-18');
+  await page.click('#event-add');
+  await page.waitForFunction(() => document.querySelector('#event-list')?.textContent.includes('상담 주간'));
+  const rows = await waitFor(async () => { const r = await listEvents(); return r.length === 1 && r; });
+  assert.equal(rows[0].scope, '3');
+  assert.equal(rows[0].end, '2026-12-18');
+  assert.equal(rows[0].createdBy, 't3@s.kr');
+  await page.click('#event-list li[data-event-id] button.delete');
+  await page.waitForFunction(() => !document.querySelector('#event-list')?.textContent.includes('상담 주간'));
+  await waitFor(async () => (await listEvents()).length === 0);
+  await page.context().close();
+});
+
+test('event validation error', async () => {
+  const page = await teacherPage('t3@s.kr', 'homeroom');
+  await page.waitForSelector('#event-title');
+  await page.click('#event-add');
+  assert.equal(await page.textContent('#event-error'), '일정 제목을 입력해 주세요');
+  await page.fill('#event-title', '시험');
+  await page.fill('#event-start', '2026-12-15');
+  await page.fill('#event-end', '2026-12-14');
+  await page.click('#event-add');
+  assert.equal(await page.textContent('#event-error'), '종료일이 시작일보다 빨라요');
+  assert.equal((await listEvents()).length, 0);
+  await page.context().close();
+});
+
+test('admin posts 전체 학사일정', async () => {
+  const page = await teacherPage('admin@s.kr', 'admin');
+  await page.waitForFunction(() => [...document.querySelectorAll('h2')].some((h) => h.textContent === '전체 학사일정 (10개 반 모두에 보여요)'));
+  await page.fill('#event-title', '2학기 기말고사');
+  await page.fill('#event-start', '2026-12-15');
+  await page.click('#event-add');
+  const rows = await waitFor(async () => { const r = await listEvents(); return r.length === 1 && r; });
+  assert.equal(rows[0].scope, 'all');
+  assert.equal(rows[0].end, '2026-12-15');
   await page.context().close();
 });
 

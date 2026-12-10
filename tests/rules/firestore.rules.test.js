@@ -27,6 +27,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'classes/4'), { name: '4반', order: 4, timetable: {} });
     await setDoc(doc(db, 'settings/school'), { periods: [] });
     await setDoc(doc(db, 'notices/n1'), { scope: '3', text: 'x', until: null, createdBy: 't3@s.kr', createdAt: Timestamp.now() });
+    await setDoc(doc(db, 'events/e1'), { scope: '3', title: 'x', start: '2026-12-15', end: '2026-12-15', createdBy: 't3@s.kr', createdAt: Timestamp.now() });
   });
 });
 
@@ -192,6 +193,37 @@ test('notice delete by scope owner; no update', async () => {
   await assertFails(updateDoc(doc(as('t3@s.kr'), 'notices/n1'), { text: 'y' }));
   await assertFails(deleteDoc(doc(as('t5@s.kr'), 'notices/n1')));
   await assertSucceeds(deleteDoc(doc(as('t3@s.kr'), 'notices/n1')));
+});
+
+const ev = (email, scope, over = {}) => ({
+  scope, title: '상담 주간', start: '2026-12-15', end: '2026-12-18', createdBy: email, createdAt: serverTimestamp(), ...over,
+});
+
+test('event scopes', async () => {
+  await assertSucceeds(getDoc(doc(anon(), 'events/e1')));
+  await assertSucceeds(addDoc(collection(as('t3@s.kr'), 'events'), ev('t3@s.kr', '3')));
+  await assertFails(addDoc(collection(as('t3@s.kr'), 'events'), ev('t3@s.kr', '4')));
+  await assertFails(addDoc(collection(as('t3@s.kr'), 'events'), ev('t3@s.kr', 'all')));
+  await assertFails(addDoc(collection(as('t5@s.kr'), 'events'), ev('t5@s.kr', '3')));
+  await assertFails(addDoc(collection(anon(), 'events'), ev('t3@s.kr', '3')));
+  await assertSucceeds(addDoc(collection(as('admin@s.kr'), 'events'), ev('admin@s.kr', 'all')));
+  await assertSucceeds(addDoc(collection(as('admin@s.kr'), 'events'), ev('admin@s.kr', '4')));
+});
+
+test('event create rejected for invalid fields', async () => {
+  const db = as('t3@s.kr');
+  const bad = [{ title: '' }, { title: '가'.repeat(41) }, { start: '2026/12/15' }, { end: '2026-12-14' },
+    { createdBy: 'other@s.kr' }, { extra: 1 }, { createdAt: Timestamp.now() }];
+  for (const over of bad) await assertFails(addDoc(collection(db, 'events'), ev('t3@s.kr', '3', over)));
+  const { end, ...noEnd } = ev('t3@s.kr', '3');
+  await assertFails(addDoc(collection(db, 'events'), noEnd));
+  await assertSucceeds(addDoc(collection(db, 'events'), ev('t3@s.kr', '3', { end: '2026-12-15', start: '2026-12-15', title: '가'.repeat(40) })));
+});
+
+test('event delete by scope owner; no update', async () => {
+  await assertFails(updateDoc(doc(as('t3@s.kr'), 'events/e1'), { title: 'y' }));
+  await assertFails(deleteDoc(doc(as('t5@s.kr'), 'events/e1')));
+  await assertSucceeds(deleteDoc(doc(as('t3@s.kr'), 'events/e1')));
 });
 
 test('only admin writes settings and teachers', async () => {
