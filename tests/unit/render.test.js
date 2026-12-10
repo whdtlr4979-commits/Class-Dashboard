@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderDate, renderClock, renderBoard, renderPhase, renderNotices, renderCalls } from '../../js/tv/render.js';
+import { renderDate, renderClock, renderBoard, renderPhase, renderNotices, renderCalls, renderCalendar } from '../../js/tv/render.js';
+import { monthCells, eventsByDay, visibleEvents, nextEvent } from '../../js/lib/events.js';
 
 const slot = (no, subject, start = '10:40', end = '11:30') => ({ no, subject, start, end });
 
@@ -69,4 +70,43 @@ test('renderPhase labels', () => {
   assert.equal(renderPhase('before'), '수업 시작 전');
   assert.equal(renderPhase('after'), '오늘 수업 끝');
   assert.equal(renderPhase('none'), '오늘은 수업이 없어요');
+});
+
+function calendar(events, todayKey = '2026-12-10') {
+  const cells = monthCells(2026, 11);
+  const visible = visibleEvents(events, '3', todayKey);
+  return renderCalendar({ year: 2026, month0: 11, todayKey, cells, byDay: eventsByDay(visible, cells), next: nextEvent(visible, todayKey) });
+}
+const dayCell = (html, day) => html.split('<div class="cal-day').find((c) => new RegExp(`class="cal-num">${day}<`).test(c) && !c.includes('is-out'));
+
+test('renderCalendar marks today, weekends and events', () => {
+  const h = calendar([
+    { id: 'a', scope: 'all', title: '기말고사', start: '2026-12-15', end: '2026-12-18' },
+    { id: 'b', scope: '3', title: '상담', start: '2026-12-10', end: '2026-12-10' },
+  ]);
+  assert.ok(h.includes('12월'));
+  assert.equal((h.match(/is-today/g) || []).length, 1);
+  assert.ok(dayCell(h, 10).includes('is-today'));
+  assert.ok(dayCell(h, 10).includes('cal-ev is-class'));
+  assert.ok(dayCell(h, 16).includes('cal-ev is-all'));
+  assert.ok(dayCell(h, 16).includes('기말고사'));
+  assert.ok(h.includes('<b>오늘</b> 상담'));
+  for (const c of ['is-sun', 'is-sat', 'is-out', 'cal-dow']) assert.ok(h.includes(c), c);
+  assert.equal((h.match(/<div class="cal-day/g) || []).length, 35);
+});
+
+test('renderCalendar caps chips per day (Review Focus 2)', () => {
+  const evs = ['가', '나', '다', '라', '마'].map((t, i) => ({ id: String(i), scope: '3', title: t, start: '2026-12-11', end: '2026-12-11' }));
+  const cell = dayCell(calendar(evs), 11);
+  assert.equal((cell.match(/class="cal-ev /g) || []).length, 2);
+  assert.ok(cell.includes('+3'));
+  assert.ok(cell.includes('data-count="5"'));
+  assert.ok(!dayCell(calendar(evs), 12).includes('data-count'));
+});
+
+test('renderCalendar escapes titles and omits next when none', () => {
+  const h = calendar([{ id: 'x', scope: '3', title: '<img>', start: '2026-12-11', end: '2026-12-11' }]);
+  assert.ok(h.includes('&lt;img&gt;'));
+  assert.ok(!h.includes('<img>'));
+  assert.ok(!calendar([]).includes('cal-next'));
 });

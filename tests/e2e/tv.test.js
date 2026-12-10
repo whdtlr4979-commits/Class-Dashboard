@@ -24,8 +24,37 @@ beforeEach(async () => {
     await setDoc(doc(db, 'classes/4'), { name: '4반', order: 4, timetable: {} });
     await setDoc(doc(db, 'notices/n1'), { scope: 'all', text: '내일 체육복 지참', until: null, createdBy: 'admin@s.kr', createdAt: Timestamp.now() });
     await setDoc(doc(db, 'notices/n2'), { scope: '4', text: '4반 전용', until: null, createdBy: 'admin@s.kr', createdAt: Timestamp.now() });
+    await setDoc(doc(db, 'events/e1'), { scope: 'all', title: '기말고사', start: '2026-12-15', end: '2026-12-18', createdBy: 'admin@s.kr', createdAt: Timestamp.now() });
+    await setDoc(doc(db, 'events/e2'), { scope: '4', title: '4반만', start: '2026-12-11', end: '2026-12-11', createdBy: 'admin@s.kr', createdAt: Timestamp.now() });
   });
 });
+
+// 칸 안에서 반쯤 잘린 일정 띠 수. 다 보이거나 통째로 숨은 띠만 허용한다.
+function halfClippedChips(page) {
+  return page.evaluate(() => [...document.querySelectorAll('#calendar .cal-ev, #calendar .cal-more')].filter((el) => {
+    const c = el.closest('.cal-day').getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const inside = r.left >= c.left - 0.5 && r.right <= c.right + 0.5 && r.top >= c.top - 0.5 && r.bottom <= c.bottom + 0.5;
+    const outside = r.left >= c.right - 0.5 || r.top >= c.bottom - 0.5;
+    return !inside && !outside;
+  }).map((el) => el.textContent));
+}
+
+// 보이는 띠 수 + "+N"이 그날 일정 수와 맞지 않는 날(숨은 일정이 표시 없이 사라진 날).
+function unaccountedDays(page) {
+  return page.evaluate(() => [...document.querySelectorAll('#calendar .cal-day[data-count]')].filter((day) => {
+    const c = day.getBoundingClientRect();
+    const shown = [...day.querySelectorAll('.cal-ev')].filter((el) => el.getBoundingClientRect().left < c.right).length;
+    const more = day.querySelector('.cal-more:not([hidden])');
+    return shown + (more ? Number(more.textContent.slice(1)) : 0) !== Number(day.dataset.count);
+  }).map((day) => day.querySelector('.cal-num').textContent));
+}
+
+function seedFiveOn(day) {
+  return seed(async (db) => {
+    for (let i = 1; i <= 5; i++) await setDoc(doc(db, `events/f${i}`), { scope: 'all', title: `행사 ${i}`, start: day, end: day, createdBy: 'admin@s.kr', createdAt: Timestamp.now() });
+  });
+}
 
 const tv = (qs = 'class=3') => `${server.url}/index.html?${qs}&emulator=1`;
 
@@ -136,15 +165,78 @@ test('hides overdue call', async () => {
   await page.context().close();
 });
 
-test('timer opens and counts', async () => {
+test('calendar shows today and events', async () => {
   const page = await newPage(browser, { fixedTime: WED_1050 });
   await page.goto(tv());
-  await page.click('#timer');
-  await page.waitForSelector('#timer.is-open');
-  await page.click('#timer button[data-preset="60"]');
-  await page.click('#timer-start');
-  const shown = await page.textContent('#timer-display');
-  assert.ok(['01:00', '00:59'].includes(shown), shown);
+  await page.waitForFunction(() => document.querySelector('#calendar')?.textContent.includes('기말고사'));
+  assert.equal((await page.textContent('#calendar .is-today .cal-num')).trim(), '9');
+  assert.ok(!(await page.textContent('#calendar')).includes('4반만'));
+  const next = await page.textContent('#calendar .cal-next');
+  assert.ok(next.includes('D-6') && next.includes('기말고사'), next);
+  await page.context().close();
+});
+
+test('layout: calendar and notices above board, no timer', async () => {
+  const page = await newPage(browser, { fixedTime: WED_1050 });
+  await page.goto(tv());
+  await page.waitForSelector('#board .is-current');
+  assert.equal(await page.locator('#timer').count(), 0);
+  const [cal, notices, board] = await Promise.all(['#calendar', '#notices', '#board'].map((s) => page.locator(s).boundingBox()));
+  assert.ok(cal.y < board.y && notices.y < board.y, JSON.stringify({ cal, notices, board }));
+  assert.ok(cal.x < notices.x);
+  await page.context().close();
+});
+
+test('six-week month fits (Review Focus 1)', async () => {
+  await seed(async (db) => {
+    for (const [id, title] of [['m1', '체육대회'], ['m2', '학생회 선거']]) {
+      await setDoc(doc(db, `events/${id}`), { scope: 'all', title, start: '2026-05-20', end: '2026-05-20', createdBy: 'admin@s.kr', createdAt: Timestamp.now() });
+    }
+  });
+  const page = await newPage(browser, { fixedTime: new Date(2026, 4, 13, 10, 50) });
+  await page.goto(tv());
+  await page.waitForFunction(() => document.querySelector('#calendar .cal-ev') && document.querySelector('#board .is-current'));
+  assert.equal(await page.locator('#calendar .cal-day').count(), 42);
+  const clip = await page.evaluate(() => { const c = document.querySelector('#calendar').closest('.panel'); return c.scrollHeight - c.clientHeight; });
+  assert.ok(clip <= 0, `calendar clipped by ${clip}px`);
+  assert.deepEqual(await halfClippedChips(page), []);
+  assert.deepEqual(await unaccountedDays(page), []);
+  const box = await page.locator('#board .is-current').boundingBox();
+  assert.ok(box.y + box.height <= 1080, JSON.stringify(box));
+  await page.context().close();
+});
+
+test('a crowded day shows +N fully (Review Focus 2)', async () => {
+  await seedFiveOn('2026-12-22');
+  const page = await newPage(browser, { fixedTime: WED_1050 });
+  await page.goto(tv());
+  await page.waitForFunction(() => document.querySelector('#calendar .cal-more')?.textContent === '+3');
+  await page.waitForSelector('#board .is-current');
+  const inCell = await page.evaluate(() => {
+    const m = document.querySelector('#calendar .cal-more');
+    const c = m.closest('.cal-day').getBoundingClientRect();
+    const r = m.getBoundingClientRect();
+    return r.top >= c.top && r.bottom <= c.bottom && r.left >= c.left && r.right <= c.right;
+  });
+  assert.equal(inCell, true);
+  assert.deepEqual(await halfClippedChips(page), []);
+  assert.deepEqual(await unaccountedDays(page), []);
+  await page.context().close();
+});
+
+test('three calls keep board on screen (Review Focus 5)', async () => {
+  await seedFiveOn('2026-12-22');
+  for (let i = 1; i <= 3; i++) await seedCall(`t${i}`, { target: `${i}번`, createdAt: Timestamp.fromMillis(Date.now() - (10 - i) * 1000) });
+  const page = await newPage(browser, { fixedTime: WED_1050 });
+  await page.goto(tv());
+  await page.waitForFunction(() => document.querySelectorAll('#calls .call').length === 3);
+  await page.waitForFunction(() => document.querySelector('#calendar .cal-more') && document.querySelector('#board .is-current'));
+  const last = await page.locator('#calls .call >> nth=2').locator('.confirm').boundingBox();
+  assert.ok(last.y + last.height <= 1080, JSON.stringify(last));
+  const cur = await page.locator('#board .is-current').boundingBox();
+  assert.ok(cur && cur.height > 0 && cur.y + cur.height <= last.y, JSON.stringify({ cur, last }));
+  assert.deepEqual(await halfClippedChips(page), []);
+  assert.deepEqual(await unaccountedDays(page), []);
   await page.context().close();
 });
 

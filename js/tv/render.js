@@ -60,3 +60,25 @@ export function renderCalls(calls, newIds) {
     })
     .join('');
 }
+
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const CHIPS_PER_DAY = 2;
+const weekendClass = (wd) => (wd === 0 ? ' is-sun' : wd === 6 ? ' is-sat' : '');
+
+// 이번 달 달력. 오늘은 동그라미, 일정은 칸마다 최대 2개 + "+N".
+export function renderCalendar({ month0, todayKey, cells, byDay, next }) {
+  const head = `<div class="cal-head"><span class="cal-title">${month0 + 1}월</span>`
+    + (next ? `<span class="cal-next"><b>${next.label}</b> ${e(next.event.title)}</span>` : '')
+    + '</div>';
+  const dow = `<div class="cal-dow">${DOW.map((d, i) => `<span class="${weekendClass(i).trim()}">${d}</span>`).join('')}</div>`;
+  const days = cells.map((c) => {
+    const evs = byDay.get(c.key) ?? [];
+    const chips = evs.slice(0, CHIPS_PER_DAY)
+      .map((ev) => `<span class="cal-ev ${ev.scope === 'all' ? 'is-all' : 'is-class'}">${e(ev.title)}</span>`).join('');
+    const more = evs.length > CHIPS_PER_DAY ? `<span class="cal-more">+${evs.length - CHIPS_PER_DAY}</span>` : '';
+    const cls = `cal-day${c.inMonth ? '' : ' is-out'}${c.key === todayKey ? ' is-today' : ''}${weekendClass(c.weekday)}`;
+    const count = evs.length ? ` data-count="${evs.length}"` : '';
+    return `<div class="${cls}"${count}><span class="cal-num">${c.day}</span>${chips}${more}</div>`;
+  }).join('');
+  return `${head}${dow}<div class="cal-grid">${days}</div>`;
+}

@@ -1,4 +1,4 @@
-// 교실 TV 화면. 로그인하지 않고 자기 반의 시간표·공지·호출을 보여준다.
+// 교실 TV 화면. 로그인하지 않고 자기 반의 시간표·공지·일정·호출을 보여준다.
 import {
   doc, collection, query, where, orderBy, onSnapshot, getDoc, getDocs, updateDoc, serverTimestamp,
 } from 'firebase/firestore';
@@ -6,9 +6,10 @@ import { db, isConfigured } from '../firebase.js';
 import { boardSlots, dayKey, dateKey } from '../lib/time.js';
 import { callFromDoc, visibleCalls, isOverdue, endFields } from '../lib/calls.js';
 import { noticeFromDoc, visibleNotices, pageNotices } from '../lib/notices.js';
+import { eventFromDoc, visibleEvents, nextEvent, monthCells, eventsByDay } from '../lib/events.js';
 import { escapeHtml } from '../lib/escape.js';
-import { renderDate, renderClock, renderBoard, renderPhase, renderNotices, renderCalls } from './render.js';
-import { mountTimer } from './timer-view.js';
+import { renderDate, renderClock, renderBoard, renderPhase, renderNotices, renderCalls, renderCalendar } from './render.js';
+import { watchCalendar } from './calendar-fit.js';
 
 const CLASS_KEY = 'dashboard.classId';
 const NOTICE_PAGE_MS = 8000;
@@ -22,6 +23,7 @@ const state = {
   periods: [],
   timetable: {},
   notices: [],
+  events: [],
   calls: [],
   noticePage: 0,
   shownCallKey: null,
@@ -29,6 +31,7 @@ const state = {
   expireTried: new Map(),
   offline: false,
   started: false,
+  fitCalendar: () => {},
 };
 
 function showMessage(text) {
@@ -87,6 +90,22 @@ function drawNotices() {
   $('#notices').innerHTML = renderNotices(items);
 }
 
+// 날짜가 바뀌면 화면을 새로 불러오므로, 달력은 일정이 바뀔 때만 다시 그린다.
+function drawCalendar() {
+  const now = new Date();
+  const todayKey = dateKey(now);
+  const list = visibleEvents(state.events, state.classId, todayKey);
+  const cells = monthCells(now.getFullYear(), now.getMonth());
+  $('#calendar').innerHTML = renderCalendar({
+    month0: now.getMonth(),
+    todayKey,
+    cells,
+    byDay: eventsByDay(list, cells),
+    next: nextEvent(list, todayKey),
+  });
+  state.fitCalendar();
+}
+
 function drawCalls(now) {
   const list = visibleCalls(state.calls, now);
   const key = list.map((c) => c.id).join(',');
@@ -130,7 +149,6 @@ function tick(startDay) {
 
 async function start() {
   $('#change-class').addEventListener('click', () => showPicker({ closable: state.started }));
-  mountTimer($('#timer'));
 
   if (!isConfigured) {
     showMessage('Firebase 설정이 필요해요. docs/SETUP.md 의 안내를 따라 js/config.js 를 채워 주세요.');
@@ -165,6 +183,12 @@ async function start() {
   onSnapshot(query(collection(db, 'notices'), where('scope', 'in', ['all', state.classId])), (snap) => {
     state.notices = snap.docs.map((d) => noticeFromDoc(d.id, d.data()));
     drawNotices();
+  });
+  state.fitCalendar = watchCalendar($('#calendar'));
+  drawCalendar();
+  onSnapshot(query(collection(db, 'events'), where('scope', 'in', ['all', state.classId])), (snap) => {
+    state.events = snap.docs.map((d) => eventFromDoc(d.id, d.data()));
+    drawCalendar();
   });
   onSnapshot(query(collection(db, 'calls'), where('classId', '==', state.classId), where('status', '==', 'active')), (snap) => {
     state.calls = snap.docs.map((d) => callFromDoc(d.id, d.data()));
