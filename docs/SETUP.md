@@ -109,6 +109,23 @@ export const firebaseConfig = {
 
 (선택) PC를 켤 때 자동으로 열리게 하려면, 윈도우 시작 프로그램 폴더(`Win + R` → `shell:startup`)에 브라우저 바로가기를 만들고 대상 끝에 ` --start-fullscreen "https://whdtlr4979-commits.github.io/Class-Dashboard/"`를 붙이세요.
 
+## (선택) API 키를 우리 사이트에서만 쓰게 제한하기
+
+`js/config.js`의 `apiKey`는 공개돼도 괜찮지만(6단계 참고), 다른 사이트가 이 키를 가져다 쓰지 못하게 막아 두면 더 안심이에요. 코드는 바꾸지 않아도 되고, 8단계(GitHub Pages)를 마친 뒤에 하세요.
+
+1. <https://console.cloud.google.com/apis/credentials> 에 Firebase를 만든 구글 계정으로 들어갑니다.
+2. 화면 위쪽 프로젝트 선택 칸에서 이 대시보드의 Firebase 프로젝트(`js/config.js`의 `projectId`)를 고릅니다.
+3. **API 키** 목록에서 **Browser key (auto created by Firebase)** 를 누릅니다. 오른쪽 **키 표시**로 보이는 값이 `js/config.js`의 `apiKey`와 같은지 확인하세요.
+4. **애플리케이션 제한사항** → **웹사이트**를 고르고, **웹사이트 제한사항**에 아래 두 줄을 추가합니다.
+   - `https://whdtlr4979-commits.github.io/*`
+   - `https://<authDomain>/*` — `js/config.js`의 `authDomain` 값(예: `https://our-school-dashboard.firebaseapp.com/*`). 구글 로그인 창이 이 주소에서 열리기 때문에 꼭 넣어야 해요.
+5. **API 제한사항**은 그대로 둡니다. (Firebase가 알맞게 정해 둔 값이라, 잘못 바꾸면 대시보드가 멈춰요)
+6. **저장**을 누르고 5분쯤 기다린 뒤 확인합니다.
+   - 교실 TV 화면에 시간표와 공지가 나오는지
+   - 교사 화면에서 구글 로그인이 되는지
+
+둘 중 하나라도 안 되면 3번 화면에서 **애플리케이션 제한사항**을 **없음**으로 되돌리고 저장하세요. 바로 예전처럼 동작해요.
+
 ## 사용할 때 기억할 점
 
 - 호출, 공지, 일정에는 **민감한 내용(사유, 학생 이름 등)을 적지 마세요.** TV는 로그인 없이 화면을 보여주기 때문에, 호출이 떠 있는 동안에는 그 내용을 누구나 읽을 수 있어요.
